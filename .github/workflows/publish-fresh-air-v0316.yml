@@ -72,3 +72,10 @@ jobs:
           # Anonymous download must match original bytes.
           curl -fsSL --retry 3 --max-time 120 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$name" -o "$RUNNER_TEMP/public.exe"
           echo "$digest  $RUNNER_TEMP/public.exe" | sha256sum -c
+          # Also mirror the verified installer into the existing common download collection.
+          common=just24-public-v1
+          if ! gh release view "$common" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+            gh release upload "$common" "$file" --repo "$GITHUB_REPOSITORY"
+          fi
+          curl -fsSL --retry 3 --max-time 120 "https://github.com/$GITHUB_REPOSITORY/releases/download/$common/$name" -o "$RUNNER_TEMP/common.exe"
+          echo "$digest  $RUNNER_TEMP/common.exe" | sha256sum -c
