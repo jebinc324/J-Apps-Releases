@@ -29,8 +29,14 @@ jobs:
           digest=75a48495c1268e60cc613665d0ed9781fd83d414aef34d58924b55835d3ce556
           file="$RUNNER_TEMP/$name"
           GH_TOKEN="$SOURCE_TOKEN" gh repo view jebinc324/J24T-Fresh-Air-Calculator --json nameWithOwner --jq .nameWithOwner || { echo "::error::Existing private releases token cannot read Fresh Air repository. Grant Contents access to this repository."; exit 1; }
-          GH_TOKEN="$SOURCE_TOKEN" gh release view dev-45565926351 --repo jebinc324/J24T-Fresh-Air-Calculator --json isDraft,assets --jq '{isDraft,assets:[.assets[].name]}' || { echo "::error::Private draft release is not visible to the source token."; exit 1; }
-          GH_TOKEN="$SOURCE_TOKEN" gh release download dev-45565926351 --repo jebinc324/J24T-Fresh-Air-Calculator --pattern J24T-Fresh-Air-Calculator-Setup.exe --output "$file" --clobber
+          # Read-only token can access the verified private backup, not draft releases.
+          for attempt in $(seq 1 12); do
+            if GH_TOKEN="$SOURCE_TOKEN" gh api -H 'Accept: application/vnd.github.raw+json' '/repos/jebinc324/J24T-Fresh-Air-Calculator/contents/Backup/v0.3.16/J24T-Fresh-Air-Calculator-Setup.exe?ref=main' > "$file" && [ "$(stat -c %s "$file")" = 64057744 ]; then
+              break
+            fi
+            if [ "$attempt" = 12 ]; then echo "::error::Verified private backup unavailable"; exit 1; fi
+            sleep 5
+          done
           test "$(stat -c %s "$file")" = 64057744
           test "$(head -c 2 "$file")" = MZ
           echo "$digest  $file" | sha256sum -c
