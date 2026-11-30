@@ -15,25 +15,22 @@ Files are published for public access, but **publication and matching SHA-256 ha
 
 The initial migration preserved all 57 files from the previous public release, with each filename, size and SHA-256 digest checked against the original inventory. For future updates, independently review the asset being published and update the Just24Things catalogue metadata.
 
-## J24T Windows engineering installers (staged, BIMFlow excluded)
+## J24T Windows engineering installers (BIMFlow excluded)
 
-The [J24T Windows section](https://just24things.online/apps/#j24t-windows) is already live. Its download links are **automatically enabled only when actual EXE assets exist** in this public repository.
+Three additional J24T engineering applications appear **inside the existing searchable [J Apps catalogue](https://just24things.online/apps/)**, including a Windows product filter. The application cards enable direct downloads only after matching EXE files are publicly present in this repository.
 
-| App | Source release | Target public release | Release quality |
+All three installer files are published as assets of the **existing [just24-public-v1](https://github.com/jebinc324/J-Apps-Releases/releases/tag/just24-public-v1) release**, without affecting existing APK, ZIP and DYN assets.
+
+| App | Source tag (private) | Public EXE filename | Quality |
 | --- | --- | --- | --- |
-| HAP Tools | `v0.9.5-equipment-row-colors` | `hap-tools-v0.9.5` | Build verified; engineering validation required |
-| ESP Calculator | `v0.3.2-branded-ui-preview-45762613879-1` | `esp-v0.3.2-preview` | Preview, not stable |
-| Smoke Management | `v0.8.1-dev-build-45591853800-1` | `smoke-v0.8.1-dev-preview` | Development preview, not stable |
+| HAP Tools | v0.9.5-equipment-row-colors | J24T-HAP-Tools-v0.9.5-Setup.exe | Build-verified; independently validate calculations |
+| ESP Calculator | v0.3.2-branded-ui-preview-45762613879-1 | J24T-ESP-Calculator-v0.3.2-Preview-Setup.exe | Preview — not stable |
+| Smoke Management | v0.8.1-dev-build-45591853800-1 | J24T-Smoke-Management-v0.8.1-Dev-Setup.exe | Development preview — not stable |
 
-The binaries originate from private development repositories and cannot be copied by the ordinary public-repository `GITHUB_TOKEN`. The safe transfer action is [Publish J24T Engineering EXE Releases](https://github.com/jebinc324/J-Apps-Releases/actions/workflows/publish-j24t-engineering.yml).
+### Private release copy permissions
 
-To enable transfer securely:
-1. Create a **fine-grained GitHub Personal Access Token** scoped only to private repositories `J24T-HAP-Tools`, `J24T-ESP-Calculator` and `J24T-Smoke-Management-Calculations`, with **Contents: Read-only**.
-2. In **J-Apps-Releases → Settings → Secrets and variables → Actions**, add repository secret `J24T_PRIVATE_RELEASES_TOKEN` containing that token. **Never commit or share the token.**
-3. Run the workflow once from **Actions → Publish J24T Engineering EXE Releases → Run workflow**.
-4. The workflow downloads exact known source release EXEs, checks the Windows `MZ` signature, creates **EXE-only assets** in three separate public GitHub Releases, records SHA-256 in release notes, and verifies the uploaded filenames. The ESP and Smoke releases are explicitly marked preview.
+The [publishing workflow](https://github.com/jebinc324/J-Apps-Releases/actions/workflows/publish-j24t-engineering.yml) needs a repository Actions secret named `J24T_PRIVATE_RELEASES_TOKEN` that can read the three **private** source repositories (fine-grained PAT: Contents Read-only). If you already have a suitable token, reuse it; do not share the token in any chat or commit.
 
-If the secret has not been configured, the workflow exits without publishing anything; the website shows those products with the **public download unavailable** label instead of a broken link.
+To set the secret, open `J-Apps-Releases → Settings → Secrets and variables → Actions`. Then run the publishing workflow manually or update its YAML to trigger it. The workflow copies only existing compiled Windows EXE installer assets. **No application source, private repositories or signing keys are published.** It checks a Windows EXE header and records SHA-256 in the job log, but that is not a malware/signature/engineering validation.
 
-**Private application source code and build workflows are never transferred to public release assets.** GitHub's automatically generated source archives contain only this public repository's own contents (README and public release workflow files).
-
+Until the assets are actually published, their normal app catalogue cards remain visible with downloads marked unavailable.
