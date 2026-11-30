@@ -19,8 +19,8 @@ jobs:
         run: |
           set -euo pipefail
           if [[ -z "${SOURCE_TOKEN}" ]]; then
-            echo "::notice::Release upload pending. Set J24T_PRIVATE_RELEASES_TOKEN with Contents:Read on 3 private source repos."
-            exit 0
+            echo "::error::EXE copy BLOCKED: add your existing private-repo token as Actions secret J24T_PRIVATE_RELEASES_TOKEN."
+            exit 1
           fi
           mkdir -p artifacts
           publish() {
