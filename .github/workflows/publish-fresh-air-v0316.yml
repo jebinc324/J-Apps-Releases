@@ -1,0 +1,61 @@
+name: Publish Fresh Air Calculator v0.3.16 preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-fresh-air-v0316.yml'
+permissions:
+  contents: write
+concurrency:
+  group: fresh-air-v0316-public
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Copy exact approved private installer and verify digest
+        shell: bash
+        env:
+          SOURCE_TOKEN: ${{ secrets.J24T_PRIVATE_RELEASES_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -n "$SOURCE_TOKEN" || { echo "::error::Missing private release access secret"; exit 1; }
+          tag=fresh-air-v0.3.16-preview
+          name=J24T-Fresh-Air-Calculator-v0.3.16-Preview-Setup.exe
+          digest=75a48495c1268e60cc613665d0ed9781fd83d414aef34d58924b55835d3ce556
+          file="$RUNNER_TEMP/$name"
+          GH_TOKEN="$SOURCE_TOKEN" gh api -H 'Accept: application/octet-stream' /repos/jebinc324/J24T-Fresh-Air-Calculator/releases/assets/790487317 > "$file"
+          test "$(stat -c %s "$file")" = 64057744
+          test "$(head -c 2 "$file")" = MZ
+          echo "$digest  $file" | sha256sum -c
+          git config user.name "J24T Release"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            printf '%s\n' '# J24T Fresh Air Calculator' '' 'Windows installer v0.3.16 preview. Download the EXE from release assets.' '' 'Independent engineering validation required. Unsigned preview; no application source included.' > "$RUNNER_TEMP/fresh-readme"
+            blob=$(git hash-object -w "$RUNNER_TEMP/fresh-readme")
+            tree=$(printf '100644 blob %s\tREADME.md\n' "$blob" | git mktree)
+            snapshot=$(printf 'README-only Fresh Air public release\n' | git commit-tree "$tree")
+            git push origin "$snapshot:refs/tags/$tag"
+          fi
+          git fetch --no-tags origin "refs/tags/$tag"
+          snapshot=$(git rev-parse FETCH_HEAD)
+          test "$(git ls-tree -r --name-only "$snapshot")" = README.md
+          test "$(git rev-list --count "$snapshot")" = 1
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" "$file" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --title "J24T Fresh Air Calculator v0.3.16 Preview" --notes "Windows setup installer. 33 automated tests passed; engineering parity and office PC validation pending. Unsigned review build. SHA-256: $digest"
+          else
+            if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$name"; then
+              gh release upload "$tag" "$file" --repo "$GITHUB_REPOSITORY"
+            fi
+          fi
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | select(.name=="J24T-Fresh-Air-Calculator-v0.3.16-Preview-Setup.exe") | .size' | grep -Fx 64057744
+          if [ "$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease
+          fi
+          # Anonymous download must match original bytes.
+          curl -fsSL --retry 3 --max-time 120 "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/$name" -o "$RUNNER_TEMP/public.exe"
+          echo "$digest  $RUNNER_TEMP/public.exe" | sha256sum -c
