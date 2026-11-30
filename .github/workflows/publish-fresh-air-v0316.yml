@@ -16,6 +16,18 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout only verified private backup
+        uses: actions/checkout@v4
+        with:
+          repository: jebinc324/J24T-Fresh-Air-Calculator
+          ref: main
+          token: ${{ secrets.J24T_PRIVATE_RELEASES_TOKEN }}
+          path: private-input
+          persist-credentials: false
+          fetch-depth: 1
+          sparse-checkout: |
+            /Backup/v0.3.16/J24T-Fresh-Air-Calculator-Setup.exe
+          sparse-checkout-cone-mode: false
       - name: Copy exact approved private installer and verify digest
         shell: bash
         env:
@@ -29,14 +41,7 @@ jobs:
           digest=75a48495c1268e60cc613665d0ed9781fd83d414aef34d58924b55835d3ce556
           file="$RUNNER_TEMP/$name"
           GH_TOKEN="$SOURCE_TOKEN" gh repo view jebinc324/J24T-Fresh-Air-Calculator --json nameWithOwner --jq .nameWithOwner || { echo "::error::Existing private releases token cannot read Fresh Air repository. Grant Contents access to this repository."; exit 1; }
-          # Read-only token can access the verified private backup, not draft releases.
-          for attempt in $(seq 1 12); do
-            if GH_TOKEN="$SOURCE_TOKEN" gh api -H 'Accept: application/vnd.github.raw+json' '/repos/jebinc324/J24T-Fresh-Air-Calculator/contents/Backup/v0.3.16/J24T-Fresh-Air-Calculator-Setup.exe?ref=main' > "$file" && [ "$(stat -c %s "$file")" = 64057744 ]; then
-              break
-            fi
-            if [ "$attempt" = 12 ]; then echo "::error::Verified private backup unavailable"; exit 1; fi
-            sleep 5
-          done
+          cp private-input/Backup/v0.3.16/J24T-Fresh-Air-Calculator-Setup.exe "$file"
           test "$(stat -c %s "$file")" = 64057744
           test "$(head -c 2 "$file")" = MZ
           echo "$digest  $file" | sha256sum -c
