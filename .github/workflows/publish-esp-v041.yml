@@ -1,0 +1,30 @@
+name: Publish ESP Calculator v0.4.1 preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-esp-v041.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy approved installer only and verify checksum
+        shell: bash
+        env:
+          SOURCE_TOKEN: ${{ secrets.J24T_PRIVATE_RELEASES_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test -n "$SOURCE_TOKEN"
+          name=J24T-ESP-Calculator-v0.4.1-Graphical-Fittings-Preview-Setup.exe
+          tag=v0.4.1-graphical-fittings-preview-46397694797-1
+          cd "$RUNNER_TEMP"
+          GH_TOKEN="$SOURCE_TOKEN" gh release download "$tag" --repo jebinc324/J24T-ESP-Calculator --pattern "$name" --pattern SHA256.txt
+          test "$(stat -c %s "$name")" = 49370963
+          test "$(head -c 2 "$name")" = MZ
+          sha256sum -c SHA256.txt
+          gh release upload just24-public-v1 "$name" --repo "$GITHUB_REPOSITORY"
+          curl -fsSL --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/download/just24-public-v1/$name" -o public.exe
+          cmp "$name" public.exe
