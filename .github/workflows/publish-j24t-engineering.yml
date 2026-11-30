@@ -24,7 +24,7 @@ jobs:
           fi
           mkdir -p artifacts
           publish() {
-            local source_repo="$1" source_tag="$2" original="$3" public_tag="$4" public_name="$5" prerelease="$6"
+            local source_repo="$1" source_tag="$2" original="$3" public_name="$4"
             local file="artifacts/$public_name"
             echo "Downloading $source_repo @ $source_tag"
             GH_TOKEN="$SOURCE_TOKEN" gh release download "$source_tag" --repo "$source_repo" --pattern "$original" --dir artifacts --clobber
@@ -36,20 +36,10 @@ jobs:
             test "$size" -gt 1000000 || { echo "Suspiciously small installer"; exit 1; }
             local digest
             digest=$(sha256sum "$file" | awk '{print $1}')
-            local note="Installer only. Published from $source_repo release $source_tag. SHA-256: $digest. Windows installation/engineering results should be independently tested."
-            local flags=()
-            if [[ "$prerelease" == true ]]; then
-              flags+=(--prerelease)
-              note="PREVIEW / DEVELOPMENT BUILD — not a verified stable release. $note"
-            fi
-            if GH_TOKEN="$DEST_TOKEN" gh release view "$public_tag" --repo "$DEST_REPOSITORY" >/dev/null 2>&1; then
-              GH_TOKEN="$DEST_TOKEN" gh release upload "$public_tag" "$file" --repo "$DEST_REPOSITORY" --clobber
-            else
-              GH_TOKEN="$DEST_TOKEN" gh release create "$public_tag" "$file" --repo "$DEST_REPOSITORY" --title "$public_tag" --notes "$note" --latest=false "${flags[@]}"
-            fi
-            echo "Public release verified:"
-            GH_TOKEN="$DEST_TOKEN" gh release view "$public_tag" --repo "$DEST_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$public_name"
+            echo "Publishing $public_name SHA-256 $digest from $source_repo"
+            GH_TOKEN="$DEST_TOKEN" gh release upload just24-public-v1 "$file" --repo "$DEST_REPOSITORY" --clobber
+            GH_TOKEN="$DEST_TOKEN" gh release view just24-public-v1 --repo "$DEST_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$public_name"
           }
-          publish "jebinc324/J24T-HAP-Tools" "v0.9.5-equipment-row-colors" "J24T-HAP-Tools-Setup.exe" "hap-tools-v0.9.5" "J24T-HAP-Tools-v0.9.5-Setup.exe" false
-          publish "jebinc324/J24T-ESP-Calculator" "v0.3.2-branded-ui-preview-45762613879-1" "J24T-ESP-Calculator-v0.3.2-Branded-UI-Preview-Setup.exe" "esp-v0.3.2-preview" "J24T-ESP-Calculator-v0.3.2-Preview-Setup.exe" true
-          publish "jebinc324/J24T-Smoke-Management-Calculations" "v0.8.1-dev-build-45591853800-1" "J24T-Smoke-Management-v0.8.1-dev-Setup.exe" "smoke-v0.8.1-dev-preview" "J24T-Smoke-Management-v0.8.1-Dev-Setup.exe" true
+          publish "jebinc324/J24T-HAP-Tools" "v0.9.5-equipment-row-colors" "J24T-HAP-Tools-Setup.exe" "J24T-HAP-Tools-v0.9.5-Setup.exe"
+          publish "jebinc324/J24T-ESP-Calculator" "v0.3.2-branded-ui-preview-45762613879-1" "J24T-ESP-Calculator-v0.3.2-Branded-UI-Preview-Setup.exe" "J24T-ESP-Calculator-v0.3.2-Preview-Setup.exe"
+          publish "jebinc324/J24T-Smoke-Management-Calculations" "v0.8.1-dev-build-45591853800-1" "J24T-Smoke-Management-v0.8.1-dev-Setup.exe" "J24T-Smoke-Management-v0.8.1-Dev-Setup.exe"
