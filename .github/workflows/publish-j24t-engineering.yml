@@ -40,4 +40,4 @@ jobs:
             GH_TOKEN="$DEST_TOKEN" gh release upload just24-public-v1 "$file" --repo "$DEST_REPOSITORY" --clobber
             GH_TOKEN="$DEST_TOKEN" gh release view just24-public-v1 --repo "$DEST_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fx "$public_name"
           }
-          publish "jebinc324/J24T-HAP-Tools" "v0.9.13-neon-logo" "J24T-HAP-Tools-Setup.exe" "J24T-HAP-Tools-v0.9.13-Setup.exe"
+          publish "jebinc324/J24T-HAP-Tools" "v0.9.14-heating-load-fix" "J24T-HAP-Tools-Setup.exe" "J24T-HAP-Tools-v0.9.14-Setup.exe"
