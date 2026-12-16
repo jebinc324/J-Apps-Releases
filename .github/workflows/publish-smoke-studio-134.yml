@@ -1,0 +1,21 @@
+name: Publish Smoke Studio 1.3.4
+on:
+  push:
+    paths: ['.github/workflows/publish-smoke-studio-134.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      FILE: J24T-Smoke-Studio-Setup-1.3.4.exe
+    steps:
+      - name: Verify installer and add public release asset
+        run: |
+          set -euo pipefail
+          gh api "repos/$GH_REPO/git/blobs/86f037b3aa8275eb705be9fcd8c0356e5b976f28" -H 'Accept: application/vnd.github.raw+json' > "$FILE"
+          echo "d4b526f303b0bf2af5c0bbb33197eb450799ff25d5eee51a37af68342f8cb583  $FILE" | sha256sum -c -
+          gh release upload just24-public-v1 "$FILE"
